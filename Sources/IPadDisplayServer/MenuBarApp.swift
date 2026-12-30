@@ -26,7 +26,7 @@ final class MenuBarAppDelegate: NSObject, NSApplicationDelegate {
         if let button = statusItem.button {
             let symbolCandidates = ["ipad.landscape", "ipad", "display"]
             let icon = symbolCandidates.lazy.compactMap {
-                NSImage(systemSymbolName: $0, accessibilityDescription: "iPad Air 2 Display")
+                NSImage(systemSymbolName: $0, accessibilityDescription: "AirPane")
             }.first
             if let icon {
                 icon.isTemplate = true
@@ -35,7 +35,7 @@ final class MenuBarAppDelegate: NSObject, NSApplicationDelegate {
             } else {
                 button.title = "iPad"
             }
-            button.toolTip = "iPad Air 2 Display"
+            button.toolTip = "AirPane"
         }
 
         buildMenu()

@@ -153,7 +153,7 @@ public struct AppConfig: Equatable {
     Presets for iPad Air 2 (4:3, WebRTC H.264):
       Smooth:   --width 1280 --height 960 --fps 60 --bitrate 8000
       Balanced: --width 1536 --height 1152 --fps 30 --bitrate 10000
-      Sharp:    --width 2048 --height 1536 --fps 30 --bitrate 14000
+      Sharp:    --width 2048 --height 1536 --fps 30 --bitrate 18000
     """
 
     private static func requireString(_ args: [String], after index: inout Int, name: String) throws -> String {
