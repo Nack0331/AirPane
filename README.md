@@ -69,3 +69,9 @@ swift test
 
 - [仕様書](docs/SPECIFICATION.md)
 - [ユーザーマニュアル](docs/MANUAL.md)
+
+## ライセンス
+
+[MIT License](LICENSE)
+
+※ 外部依存として [`stasel/WebRTC`](https://github.com/stasel/WebRTC)（BSD-3-Clause / WebRTC）を使用しています。
