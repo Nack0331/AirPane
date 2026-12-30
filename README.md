@@ -1,6 +1,6 @@
-# ipad-air2-display
+# AirPane
 
-iPad Air 2（iPadOS 15.8.x / Sidecar 非対応）を、ケーブルレス・アプリ署名不要で Mac の拡張ディスプレイとして利用するツールです。
+Sidecar 非対応の旧 iPad（iPadOS 15.x 等）を、ケーブルレス・アプリ署名不要で Mac の拡張ディスプレイとして利用するツールです。
 
 - **Mac 側**: `CGVirtualDisplay` + `ScreenCaptureKit`（NV12）+ **`WebRTC`（VideoToolbox H.264）** + HTTP/WebSocket サーバー（`Network.framework`）+ タッチ入力逆送（`CGEvent`）+ メニューバー常駐 UI & QR コード
 - **iPad 側**: Safari で URL を開くだけ（H.264 ハードウェアデコード + タッチ/スクロール操作）
@@ -26,6 +26,8 @@ cd /Users/msmt_k/Develop/AirPane
 ```
 
 ### 2. CLI として使う
+
+※ 現時点の SwiftPM パッケージ / 実行バイナリ名は `ipad-air2-display` です。
 
 ```bash
 cd /Users/msmt_k/Develop/AirPane

@@ -1,10 +1,10 @@
-# ipad-air2-display ユーザーマニュアル
+# AirPane ユーザーマニュアル
 
-iPad Air 2（iPadOS 15.8.x）を、ケーブル不要・App Store 署名不要で Mac の拡張ディスプレイとして使うための手順書です。
+Sidecar 非対応の旧 iPad（iPadOS 15.x 等）を、ケーブル不要・App Store 署名不要で Mac の拡張ディスプレイとして使うための手順書です。
 
 ## 1. 事前準備
 
-- Mac と iPad Air 2 を **同じ Wi-Fi ネットワーク** に接続します。
+- Mac と iPad を **同じ Wi-Fi ネットワーク** に接続します。
 - ビルドを行う場合は Xcode（Command Line Tools 含む）がインストールされていることを確認します。
 
 ## 2. ビルド（必要な場合）
@@ -47,11 +47,11 @@ open -a AirPane
 
 > 権限を変更した後は、一度アプリを終了して再起動してください。
 
-## 4. iPad Air 2 側の接続・全画面表示
+## 4. iPad 側の接続・全画面表示
 
 1. Mac のメニューバーの iPad アイコンをクリックし、**「QRコードを表示...」** を選びます。
    （または **「URLをコピー」** で取得した `http://<MacのIP>:8080` を手入力します）
-2. iPad Air 2 のカメラで QR コードを読み取り、**Safari** で開きます。
+2. iPad のカメラで QR コードを読み取り、**Safari** で開きます。
 3. **完全全画面表示にする手順（推奨）**:
    - Safari の共有ボタンをタップし、**「ホーム画面に追加」** を選びます。
    - **ホーム画面に追加されたアイコンから起動**すると、アドレスバー・タブバーのない全画面で表示されます。
@@ -88,14 +88,16 @@ open -a AirPane
 
 ### CLI モードでの起動例
 
+※ 現時点の SwiftPM パッケージ / 実行バイナリ名は `ipad-air2-display` です。
+
 ```bash
 cd /Users/msmt_k/Develop/AirPane
 
 # 既定（1280×960 @ 60fps, WebRTC H.264）
 swift run -c release ipad-air2-display
 
-# 高精細（2048×1536 @ 30fps, 14Mbps）
-swift run -c release ipad-air2-display --width 2048 --height 1536 --fps 30 --bitrate 14000
+# 高精細（2048×1536 @ 30fps, 18Mbps）
+swift run -c release ipad-air2-display --width 2048 --height 1536 --fps 30 --bitrate 18000
 
 # タッチ操作無効 / MJPEG 既定
 swift run -c release ipad-air2-display --no-input --mode mjpeg
@@ -107,7 +109,7 @@ swift run -c release ipad-air2-display --no-input --mode mjpeg
 
 | 操作 | コマンド |
 | :--- | :--- |
-| 稼働確認 | `pgrep -fl ipad-air2-display` |
+| 稼働確認 | `pgrep -fl ipad-air2-display`（実行バイナリ名） |
 | ヘルスチェック | `curl http://127.0.0.1:8080/health` |
 | 終了 | `pkill -f "AirPane.app"` |
 | 再起動 | `pkill -f "AirPane.app"; sleep 1; open -a AirPane` |
@@ -124,7 +126,7 @@ tccutil reset ScreenCapture local.airpane
 open "/Users/msmt_k/Develop/AirPane/dist/AirPane.app"
 ```
 
-それでも解消しない場合は、**システム設定 → プライバシーとセキュリティ → 画面収録とシステムオーディオ録音** で `iPad Display` を一度削除してから追加・ON にして再起動します。
+それでも解消しない場合は、**システム設定 → プライバシーとセキュリティ → 画面収録とシステムオーディオ録音** で `AirPane` を一度削除してから追加・ON にして再起動します。
 
 ### iPad から開けない
 
