@@ -55,11 +55,13 @@ static NSString * const kBridgeErrorDomain = @"VirtualDisplayBridge";
         return nil;
     }
 
+    // 非公開 API のためヘッダで直接参照せず、実行時にクラスを動的解決する。
     Class descriptorClass = NSClassFromString(@"CGVirtualDisplayDescriptor");
     Class displayClass = NSClassFromString(@"CGVirtualDisplay");
     Class settingsClass = NSClassFromString(@"CGVirtualDisplaySettings");
     Class modeClass = NSClassFromString(@"CGVirtualDisplayMode");
 
+    // 将来の macOS アップデートで非公開クラスが削除・改名された場合に安全にエラー返却するため。
     if (!descriptorClass || !displayClass || !settingsClass || !modeClass) {
         if (error) {
             *error = [NSError errorWithDomain:kBridgeErrorDomain
@@ -72,15 +74,17 @@ static NSString * const kBridgeErrorDomain = @"VirtualDisplayBridge";
     CGVirtualDisplayDescriptor *descriptor = [[descriptorClass alloc] init];
     descriptor.queue = dispatch_get_main_queue();
     descriptor.name = name;
-    // Physical size approximation matching iPad Air 2 (9.7-inch 4:3 panel: ~197mm x 148mm).
+    // 9.7 インチ 4:3 パネル相当の物理サイズ（約 197mm x 148mm）を設定し、macOS 側のスケーリング計算を適切に行わせる。
     descriptor.sizeInMillimeters = CGSizeMake(197.0, 148.0);
+    // HiDPI 有効時は 2x バッキングスケール分の物理ピクセル数を上限として確保する。
     descriptor.maxPixelsWide = (unsigned int)(hiDPI ? width * 2 : width);
     descriptor.maxPixelsHigh = (unsigned int)(hiDPI ? height * 2 : height);
-    // Standard sRGB chromaticity primaries and D65 white point.
+    // 色再現の基準として標準的な sRGB 原色座標と D65 白色点を指定する。
     descriptor.redPrimary = CGPointMake(0.6400, 0.3300);
     descriptor.greenPrimary = CGPointMake(0.3000, 0.6000);
     descriptor.bluePrimary = CGPointMake(0.1500, 0.0600);
     descriptor.whitePoint = CGPointMake(0.3127, 0.3290);
+    // WindowServer が仮想ディスプレイを一意に識別できるよう固定の識別子を設定する。
     descriptor.vendorID = 0x1234;
     descriptor.productID = 0x5678;
     descriptor.serialNum = 0x0001;
@@ -111,6 +115,7 @@ static NSString * const kBridgeErrorDomain = @"VirtualDisplayBridge";
         return nil;
     }
 
+    // 強参照を保持している間だけ仮想ディスプレイが有効になるためプロパティに格納する。
     _virtualDisplay = display;
     _displayID = display.displayID;
     _width = width;
@@ -119,6 +124,7 @@ static NSString * const kBridgeErrorDomain = @"VirtualDisplayBridge";
 }
 
 - (void)invalidate {
+    // 強参照を解放することで macOS WindowServer から仮想ディスプレイを即座に破棄する。
     _virtualDisplay = nil;
     _displayID = kCGNullDirectDisplay;
 }

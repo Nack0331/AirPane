@@ -1,7 +1,7 @@
 import AppKit
 import Foundation
 
-// Ensure stdout flushes immediately when run via terminal or swift run.
+// ターミナルや `swift run` 実行時にログをバッファリングせず即時出力するため。
 setbuf(stdout, nil)
 
 let rawArgs = Array(CommandLine.arguments.dropFirst())
@@ -17,6 +17,7 @@ do {
     exit(1)
 }
 
+// `.app` バンドルを引数なしで起動した場合（Finder/Spotlight 起動）は自動でメニューバー常駐モードにし、前回プリセットを復元する。
 let isAppBundle = Bundle.main.bundlePath.hasSuffix(".app")
 let useMenuBar = config.menubar || (isAppBundle && rawArgs.isEmpty)
 let controller = DisplayController(config: config, restoreSavedPreset: useMenuBar && rawArgs.isEmpty)
@@ -30,6 +31,7 @@ if useMenuBar {
     var signalSources: [DispatchSourceSignal] = []
     var isShuttingDown = false
 
+    // Ctrl+C や kill 終了時に仮想ディスプレイを確実に破棄できるよう、SIGINT/SIGTERM を捕捉してクリーンアップする。
     func installSignalHandler(for sig: Int32) {
         signal(sig, SIG_IGN)
         let source = DispatchSource.makeSignalSource(signal: sig, queue: .main)

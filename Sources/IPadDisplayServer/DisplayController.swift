@@ -1,8 +1,8 @@
 import CoreGraphics
 import Foundation
 
-/// Owns the runtime lifecycle of the virtual display, WebRTC/MJPEG server, capturer, and input injector.
-/// Shared by both CLI mode and macOS menu bar mode.
+/// 仮想ディスプレイ・WebRTC/MJPEG サーバー・キャプチャ・入力注入のライフサイクルを一元管理する。
+/// CLI モードとメニューバー常駐モードの双方から共通利用される。
 final class DisplayController {
     struct Status {
         let isRunning: Bool
@@ -24,6 +24,7 @@ final class DisplayController {
     var onStatusChange: ((Status) -> Void)?
     private(set) var isRunning = false
 
+    /// メニューバーで選択した解像度プリセットを次回起動時に復元するための `UserDefaults` キー。
     private static let presetDefaultsKey = "selectedPresetTitle"
 
     init(config: AppConfig, restoreSavedPreset: Bool = false) {
@@ -37,8 +38,7 @@ final class DisplayController {
     }
 
     var primaryURL: String {
-        let ip = NetworkAddress.localIPv4Addresses().first ?? "<your-mac-ip>"
-        return "http://\(ip):\(config.port)"
+        allURLs[0]
     }
 
     var allURLs: [String] {
@@ -50,17 +50,20 @@ final class DisplayController {
     }
 
     var currentStatus: Status {
-        Status(
+        let urls = allURLs
+        return Status(
             isRunning: isRunning,
             displayID: virtualDisplay?.displayID ?? 0,
-            url: primaryURL,
-            allURLs: allURLs,
+            url: urls[0],
+            allURLs: urls,
             webrtcPeers: webrtcStreamer?.activePeerCount ?? 0,
             mjpegClients: server?.clientCount ?? 0,
             config: config
         )
     }
 
+    /// 仮想ディスプレイ → WebRTC → 入力注入 → HTTP/WS サーバー → キャプチャの順で起動する。
+    /// キャプチャ開始前にサーバーと WebRTC を待機状態にすることで、接続直後の取りこぼしを防ぐ。
     func start() async throws {
         if isRunning {
             await stop()
@@ -135,6 +138,7 @@ final class DisplayController {
         emitStatus()
     }
 
+    /// 解像度プリセットを保存・適用し、稼働中であれば iPad 側へ再読み込みを通知してから再起動する。
     func switchPreset(_ preset: DisplayPreset) async throws {
         var next = config
         next.apply(preset: preset)
@@ -142,6 +146,7 @@ final class DisplayController {
         UserDefaults.standard.set(preset.title, forKey: Self.presetDefaultsKey)
         if isRunning {
             server?.notifyPresetChanged()
+            // WebSocket の reload 通知が iPad 側へ届く猶予を確保してからサーバーを再起動する。
             try await Task.sleep(nanoseconds: 150_000_000)
             try await start()
         } else {

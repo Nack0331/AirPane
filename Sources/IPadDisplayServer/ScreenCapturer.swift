@@ -5,6 +5,8 @@ import CoreVideo
 import Foundation
 import ScreenCaptureKit
 
+/// `ScreenCaptureKit` を用いて仮想ディスプレイを NV12 形式でキャプチャするクラス。
+/// WebRTC へは `CVPixelBuffer` をゼロコピーに近い形で渡し、MJPEG はクライアント接続時のみ JPEG 変換を行う。
 final class ScreenCapturer: NSObject, SCStreamOutput, SCStreamDelegate {
     private let config: AppConfig
     private let displayID: CGDirectDisplayID
@@ -46,9 +48,10 @@ final class ScreenCapturer: NSObject, SCStreamOutput, SCStreamDelegate {
         streamConfig.width = config.hiDPI ? config.width * 2 : config.width
         streamConfig.height = config.hiDPI ? config.height * 2 : config.height
         streamConfig.minimumFrameInterval = CMTime(value: 1, timescale: CMTimeScale(config.fps))
-        // NV12 aligns natively with VideoToolbox H.264 encoder and avoids BGRA->YUV conversion.
+        // NV12 は VideoToolbox H.264 エンコーダのネイティブ入力形式のため、BGRA→YUV 変換コストを省ける。
         streamConfig.pixelFormat = kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange
         streamConfig.showsCursor = true
+        // キューを浅く（2 フレーム）保つことで、遅延蓄積よりも低遅延表示を優先する。
         streamConfig.queueDepth = 2
 
         let stream = SCStream(filter: filter, configuration: streamConfig, delegate: self)
@@ -63,6 +66,7 @@ final class ScreenCapturer: NSObject, SCStreamOutput, SCStreamDelegate {
         try? await stream.stopCapture()
     }
 
+    /// 仮想ディスプレイ登録直後は `SCShareableContent` への反映に時差があるため、上限時間までリトライして待機する。
     private func waitForDisplay(displayID: CGDirectDisplayID, timeoutSeconds: TimeInterval) async throws -> SCDisplay {
         let deadline = Date().addingTimeInterval(timeoutSeconds)
         while Date() < deadline {
@@ -84,6 +88,7 @@ final class ScreenCapturer: NSObject, SCStreamOutput, SCStreamDelegate {
     func stream(_ stream: SCStream, didOutputSampleBuffer sampleBuffer: CMSampleBuffer, of type: SCStreamOutputType) {
         guard type == .screen else { return }
 
+        // 視聴クライアントが 0 台の間はフレーム変換・送信を完全にスキップし、CPU/GPU 負荷を抑える。
         let wantRTC = shouldPushPixelBuffer()
         let wantJPEG = shouldEncodeJPEG()
         guard wantRTC || wantJPEG else { return }
@@ -107,7 +112,7 @@ final class ScreenCapturer: NSObject, SCStreamOutput, SCStreamDelegate {
                 encodeAndEmitJPEG(pixelBuffer)
             }
         } else if status == .idle, wantRTC, let cached = lastPixelBuffer {
-            // Re-emit the last frame periodically while idle so newly connected WebRTC peers get an initial picture.
+            // 画面が静止している間も 0.5 秒ごとに直近フレームを再送し、新規接続時の画面真っ黒（初期フレーム欠落）を防ぐ。
             let now = CFAbsoluteTimeGetCurrent()
             if now - lastIdlePushTime >= 0.5 {
                 lastIdlePushTime = now
@@ -116,6 +121,7 @@ final class ScreenCapturer: NSObject, SCStreamOutput, SCStreamDelegate {
         }
     }
 
+    /// 前フレームの JPEG 変換中は新規フレームを破棄し、エンコード遅延が積み上がらないようにする。
     private func encodeAndEmitJPEG(_ pixelBuffer: CVPixelBuffer) {
         encodingLock.lock()
         if isEncodingJPEG {

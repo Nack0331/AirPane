@@ -1,5 +1,7 @@
 import Foundation
 
+/// iPad Safari 向けの全画面ビューア HTML/CSS/JS を生成する。
+/// 外部 CDN やビルドツールに依存せず、単一レスポンスで完結させることでオフライン LAN 環境でも動作する。
 enum ViewerHTML {
     static func render(config: AppConfig) -> String {
         """
@@ -212,6 +214,7 @@ enum ViewerHTML {
                 }
               }
 
+              // WebSocket 再接続時にサーバー側設定が変わっていた場合（解像度切替後など）は自動リロードで整合させる。
               function checkServerConfigAndReload() {
                 fetch('/health', { cache: 'no-store' })
                   .then(function (res) { return res.ok ? res.json() : null; })
@@ -260,6 +263,7 @@ enum ViewerHTML {
                 try { ws.send(JSON.stringify(payload)); } catch (e) {}
               }
 
+              // `object-fit: contain` で生じる上下/左右のレターボックスを除いた実際の映像描画領域を基準に 0〜1 へ正規化する。
               function getNormalizedPoint(touch) {
                 var el = currentMode === 'webrtc' ? video : img;
                 var rect = el.getBoundingClientRect();
@@ -387,6 +391,7 @@ enum ViewerHTML {
                 }, 1500);
               }
 
+              // Vanilla ICE のため、Offer をサーバーへ送る前に Candidate 収集完了（またはタイムアウト）を待機する。
               function waitForIceGathering(peer, timeoutMs) {
                 return new Promise(function (resolve) {
                   if (peer.iceGatheringState === 'complete') {

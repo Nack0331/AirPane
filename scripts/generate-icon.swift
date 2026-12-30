@@ -2,9 +2,11 @@ import AppKit
 import CoreGraphics
 import Foundation
 
+/// CoreGraphics / AppKit で AirPane のアプリアイコン（`app-icon.png` と `AppIcon.icns`）を生成するスクリプト。
 let size = CGSize(width: 1024, height: 1024)
 let rect = CGRect(origin: .zero, size: size)
 
+/// 1024x1024 の角丸スクワークル内に Mac と無線接続 iPad のモチーフを描画したビットマップを返す。
 func makeIconBitmap() -> NSBitmapImageRep {
     let rep = NSBitmapImageRep(
         bitmapDataPlanes: nil,
@@ -221,7 +223,7 @@ let pngData = sourceRep.representation(using: .png, properties: [:])!
 try pngData.write(to: pngURL)
 print("Generated: \(pngURL.path)")
 
-// Generate .icns via iconutil
+// macOS の Finder / Dock で必要な全解像度を含む `.iconset` を作成し、`iconutil` で `.icns` に変換する。
 let iconsetURL = assetsDir.appendingPathComponent("AppIcon.iconset")
 try? FileManager.default.removeItem(at: iconsetURL)
 try FileManager.default.createDirectory(at: iconsetURL, withIntermediateDirectories: true)

@@ -2,8 +2,8 @@ import CoreVideo
 import Foundation
 import WebRTC
 
-/// Streams CVPixelBuffer frames over WebRTC using macOS VideoToolbox H.264 encoding.
-/// Uses Vanilla ICE (non-trickle) over HTTP POST /offer for simple, reliable Safari negotiation.
+/// macOS VideoToolbox の H.264 エンコードを使って `CVPixelBuffer` を WebRTC 配信するクラス。
+/// Safari 側との接続手順を単純化・安定化するため、HTTP `POST /offer` による Vanilla ICE（非 trickle）を採用している。
 final class WebRTCStreamer {
     private let config: AppConfig
     private let factory: RTCPeerConnectionFactory
@@ -45,6 +45,7 @@ final class WebRTCStreamer {
         self.dummyCapturer = RTCVideoCapturer(delegate: videoSource)
     }
 
+    /// キャプチャしたフレームを WebRTC の `RTCVideoSource` へ投入する（ピア 0 台時は何もしない）。
     func push(pixelBuffer: CVPixelBuffer, timeStampNs: Int64) {
         guard hasActivePeer else { return }
         let rtcBuffer = RTCCVPixelBuffer(pixelBuffer: pixelBuffer)
@@ -53,7 +54,7 @@ final class WebRTCStreamer {
     }
 
     func handleOffer(sdp: String) async throws -> String {
-        // Keep only the latest session so stale peers do not accumulate on reconnect.
+        // 再接続時に古いセッションが残らないよう、新規接続時は既存ピアを閉じて常に最新 1 本のみ保持する。
         stop()
 
         let rtcConfig = RTCConfiguration()
@@ -81,7 +82,7 @@ final class WebRTCStreamer {
         print("[webrtc] peer added (active: \(count))")
 
         do {
-            // Set remote offer first so the sendonly/recvonly transceiver matches the browser's offer.
+            // ブラウザ側 Offer の transceiver 方向（recvonly）と整合させるため、先に RemoteDescription を適用する。
             let offer = RTCSessionDescription(type: .offer, sdp: sdp)
             try await session.setRemoteDescription(offer)
 
@@ -99,6 +100,7 @@ final class WebRTCStreamer {
             let localAnswer = RTCSessionDescription(type: .answer, sdp: h264AnswerSDP)
             try await session.setLocalDescription(localAnswer)
 
+            // Vanilla ICE のため、Candidate を SDP に含めて返却できるよう収集完了（またはタイムアウト）を待つ。
             await session.waitForICEGatheringComplete(timeoutSeconds: 1.5)
 
             guard let finalSDP = peerConnection.localDescription?.sdp else {
@@ -145,6 +147,7 @@ final class WebRTCStreamer {
         print("[webrtc] peer removed (\(reason), active: \(remaining))")
     }
 
+    /// テキストや UI の可読性を維持するため、`maintainResolution` を指定して解像度低下よりも FPS 調整を優先する。
     private func configureSenderParameters(_ sender: RTCRtpSender) {
         let params = sender.parameters
         if let encoding = params.encodings.first {
@@ -157,7 +160,7 @@ final class WebRTCStreamer {
         sender.parameters = params
     }
 
-    /// Reorders the `m=video` payload type list so H.264 payloads appear first without deprecated API warnings.
+    /// 旧 iPad のハードウェアデコードを活用するため、`m=video` 行のペイロード番号を H.264 優先に並び替える。
     static func prioritizeH264(inSDP sdp: String) -> String {
         let lines = sdp.components(separatedBy: "\r\n")
         var h264Payloads = Set<String>()
@@ -189,7 +192,7 @@ final class WebRTCStreamer {
     }
 }
 
-/// Ensures H.264 (backed by macOS VideoToolbox) is advertised first for iPad Air 2 HW decoding.
+/// VideoToolbox による H.264 エンコードを先頭候補として提示するカスタムファクトリ。
 private final class H264PreferredEncoderFactory: NSObject, RTCVideoEncoderFactory {
     private let baseFactory = RTCDefaultVideoEncoderFactory()
 

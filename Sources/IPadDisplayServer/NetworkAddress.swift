@@ -2,7 +2,8 @@ import Darwin
 import Foundation
 
 enum NetworkAddress {
-    /// Returns the preferred local IPv4 address (e.g. en0 Wi-Fi) for displaying to the user.
+    /// QR コードや接続案内でユーザーに提示するため、利用可能なローカル IPv4 アドレスを一覧取得する。
+    /// 通常の Mac 環境で Wi-Fi に割り当てられる `en0` を最優先で並べる。
     static func localIPv4Addresses() -> [String] {
         var addresses: [(name: String, ip: String)] = []
         var ifaddr: UnsafeMutablePointer<ifaddrs>?
@@ -33,6 +34,7 @@ enum NetworkAddress {
                 if result == 0 {
                     let ip = String(cString: hostname)
                     let name = String(cString: interface.ifa_name)
+                    // DHCP 失敗時などに割り当てられるリンクローカルアドレス（169.254.x.x）は接続先として無効なため除外する。
                     if !ip.hasPrefix("169.254.") {
                         addresses.append((name: name, ip: ip))
                     }
@@ -41,7 +43,7 @@ enum NetworkAddress {
             ptr = interface.ifa_next
         }
 
-        // Prioritize en0 (typically Wi-Fi on Mac).
+        // en0（通常は Wi-Fi）を先頭にし、複数 NIC 環境でも iPad から到達しやすい IP を既定 URL にする。
         return addresses
             .sorted { lhs, rhs in
                 if lhs.name == "en0" && rhs.name != "en0" { return true }

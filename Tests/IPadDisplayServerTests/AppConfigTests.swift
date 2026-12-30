@@ -2,6 +2,7 @@ import CoreGraphics
 import XCTest
 @testable import IPadDisplayServer
 
+/// 設定解析、HTTP ヘッダ解析、座標変換、WebSocket プロトコル、SDP 並び替えを検証する単体テスト。
 final class AppConfigTests: XCTestCase {
     func testDefaultConfigIsValid() throws {
         let config = try XCTUnwrap(AppConfig.parse(arguments: []))
@@ -74,7 +75,7 @@ final class AppConfigTests: XCTestCase {
     }
 
     func testWebSocketAcceptKeyMatchesRFC6455Example() {
-        // RFC 6455 Section 1.3 test vector
+        // RFC 6455 Section 1.3 に記載された公式テストベクタと完全一致することを検証する。
         let accept = WebSocketProtocol.acceptKey(for: "dGhlIHNhbXBsZSBub25jZQ==")
         XCTAssertEqual(accept, "s3pPLMBiTxaQ9kYGzzhZRbK+xOo=")
     }

@@ -1,16 +1,19 @@
 import CryptoKit
 import Foundation
 
-/// Minimal RFC 6455 helpers for upgrading and decoding masked client text frames on /ws.
+/// 外部ライブラリに依存せず、`/ws` で必要な最小限の RFC 6455 処理を提供するユーティリティ。
 enum WebSocketProtocol {
+    /// RFC 6455 で定められた固定 GUID（`Sec-WebSocket-Accept` 算出に必須）。
     private static let magicGUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 
+    /// クライアントの `Sec-WebSocket-Key` からハンドシェイク応答ヘッダ値を生成する。
     static func acceptKey(for clientKey: String) -> String {
         let combined = clientKey.trimmingCharacters(in: .whitespacesAndNewlines) + magicGUID
         let digest = Insecure.SHA1.hash(data: Data(combined.utf8))
         return Data(digest).base64EncodedString()
     }
 
+    /// HTTP ヘッダ名を大文字・小文字を区別せずに検索し、値を取得する（HTTP ヘッダは大文字小文字非依存のため）。
     static func extractHeader(named target: String, from headerText: String) -> String? {
         let needle = target.lowercased() + ":"
         for line in headerText.split(separator: "\r\n") {
@@ -28,7 +31,7 @@ enum WebSocketProtocol {
         let totalLength: Int
     }
 
-    /// Parses one complete WebSocket frame if available in `buffer`.
+    /// 受信バッファの先頭から 1 フレーム分を解析する。データ不足時は `nil` を返して後続受信を待つ。
     static func decodeFrame(from buffer: Data) -> DecodedFrame? {
         guard buffer.count >= 2 else { return nil }
         let bytes = [UInt8](buffer)
@@ -38,6 +41,7 @@ enum WebSocketProtocol {
         var payloadLength = Int(bytes[1] & 0x7F)
         var offset = 2
 
+        // 異常な巨大ペイロード長によるメモリ消費を防ぐため上限を 64KB に制限する。
         if payloadLength == 126 {
             guard bytes.count >= offset + 2 else { return nil }
             payloadLength = (Int(bytes[offset]) << 8) | Int(bytes[offset + 1])
@@ -53,6 +57,7 @@ enum WebSocketProtocol {
             offset += 8
         }
 
+        // RFC 6455 によりクライアント発フレームは XOR マスク必須のため、マスクキー分を復元しながら取り出す。
         let maskLength = isMasked ? 4 : 0
         guard bytes.count >= offset + maskLength + payloadLength else { return nil }
 
@@ -70,6 +75,7 @@ enum WebSocketProtocol {
         return DecodedFrame(opcode: opcode, payload: payload, totalLength: offset + payloadLength)
     }
 
+    /// Close (0x8) や Pong (0xA) などの制御フレーム（最大 125 バイト）を生成する。
     static func encodeControlFrame(opcode: UInt8, payload: Data = Data()) -> Data {
         var data = Data()
         data.append(0x80 | (opcode & 0x0F))
@@ -78,6 +84,7 @@ enum WebSocketProtocol {
         return data
     }
 
+    /// サーバーからクライアントへ通知 JSON などを送るための非マスクテキストフレームを生成する。
     static func encodeTextFrame(_ text: String) -> Data {
         let payload = Data(text.utf8)
         var data = Data()

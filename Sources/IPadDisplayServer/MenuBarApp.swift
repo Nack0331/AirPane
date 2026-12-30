@@ -2,6 +2,8 @@ import AppKit
 import CoreImage
 import Foundation
 
+/// Dock 非表示（`LSUIElement`）でメニューバーに常駐する UI デリゲート。
+/// 稼働状態の監視、URL コピー、QR コード表示、権限確認、解像度プリセット切替を提供する。
 final class MenuBarAppDelegate: NSObject, NSApplicationDelegate {
     private let controller: DisplayController
     private var statusItem: NSStatusItem!
@@ -11,6 +13,8 @@ final class MenuBarAppDelegate: NSObject, NSApplicationDelegate {
     private var toggleMenuItem: NSMenuItem!
     private var urlMenuItem: NSMenuItem!
     private var qrWindow: NSWindow?
+    private var qrImageView: NSImageView?
+    private var qrURLLabel: NSTextField?
     private var refreshTimer: Timer?
     private var presetItems: [NSMenuItem] = []
 
@@ -19,6 +23,7 @@ final class MenuBarAppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // 常駐ツールとして Dock アイコンやアプリスイッチャーに出さないよう accessory ポリシーを指定する。
         NSApp.setActivationPolicy(.accessory)
 
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
@@ -55,6 +60,7 @@ final class MenuBarAppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         refreshTimer?.invalidate()
+        // アプリ終了時に仮想ディスプレイが WindowServer に残らないよう、停止処理の完了を最大 2 秒待機する。
         let semaphore = DispatchSemaphore(value: 0)
         Task {
             await controller.stop()
@@ -183,15 +189,8 @@ final class MenuBarAppDelegate: NSObject, NSApplicationDelegate {
         let window = qrWindow ?? createQRWindow()
         qrWindow = window
 
-        if let stack = window.contentView?.subviews.first as? NSStackView {
-            for view in stack.arrangedSubviews {
-                if let imageView = view as? NSImageView {
-                    imageView.image = makeQRCodeImage(from: urlString, size: 220)
-                } else if let label = view as? NSTextField, label.tag == 100 {
-                    label.stringValue = urlString
-                }
-            }
-        }
+        qrImageView?.image = makeQRCodeImage(from: urlString, size: 220)
+        qrURLLabel?.stringValue = urlString
 
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
@@ -219,12 +218,13 @@ final class MenuBarAppDelegate: NSObject, NSApplicationDelegate {
             imageView.widthAnchor.constraint(equalToConstant: 220),
             imageView.heightAnchor.constraint(equalToConstant: 220)
         ])
+        qrImageView = imageView
 
         let urlLabel = NSTextField(labelWithString: controller.primaryURL)
-        urlLabel.tag = 100
         urlLabel.font = .monospacedSystemFont(ofSize: 12, weight: .regular)
         urlLabel.alignment = .center
         urlLabel.isSelectable = true
+        qrURLLabel = urlLabel
 
         let stack = NSStackView(views: [titleLabel, imageView, urlLabel])
         stack.orientation = .vertical
@@ -243,6 +243,7 @@ final class MenuBarAppDelegate: NSObject, NSApplicationDelegate {
         return window
     }
 
+    /// `CoreImage` の `CIQRCodeGenerator` を用いて、接続 URL から QR コード画像を生成する。
     private func makeQRCodeImage(from text: String, size: CGFloat) -> NSImage? {
         guard let filter = CIFilter(name: "CIQRCodeGenerator") else { return nil }
         filter.setValue(Data(text.utf8), forKey: "inputMessage")
@@ -265,6 +266,7 @@ final class MenuBarAppDelegate: NSObject, NSApplicationDelegate {
         alert.runModal()
     }
 
+    /// 権限リクエストダイアログの表示と同時に、システム設定の「アクセシビリティ」画面を直接開く。
     @objc private func requestAccessibility() {
         InputInjector.requestAccessibilityPermission()
         if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {

@@ -2,6 +2,8 @@ import CoreGraphics
 import Foundation
 import Network
 
+/// `Network.framework` 上で動作する単一ポートの HTTP / WebSocket / MJPEG サーバー。
+/// ビューア HTML・Manifest・WebRTC シグナリング（`/offer`）・タッチ入力（`/ws`）・MJPEG（`/stream`）を一括提供する。
 final class MJPEGServer {
     private let config: AppConfig
     private let displayID: CGDirectDisplayID
@@ -54,6 +56,7 @@ final class MJPEGServer {
             )
         }
 
+        // Nagle アルゴリズムを無効化（TCP_NODELAY）し、タッチ入力やシグナリング応答の遅延を抑える。
         let tcpOptions = NWProtocolTCP.Options()
         tcpOptions.noDelay = true
         let params = NWParameters(tls: nil, tcp: tcpOptions)
@@ -90,6 +93,7 @@ final class MJPEGServer {
         listener = nil
     }
 
+    /// 接続中の全 WebSocket クライアントへ再読み込み通知を送り、解像度切替に自動追従させる。
     func notifyPresetChanged() {
         clientsLock.lock()
         let sockets = Array(wsClients.values)
@@ -142,7 +146,7 @@ final class MJPEGServer {
                 accumulated.append(data)
             }
 
-            // Guard against unbounded header/body growth from unexpected clients.
+            // 想定外クライアントからの無限データ受信によるメモリ枯渇を防ぐため上限を 256KB に制限する。
             if accumulated.count > 262_144 {
                 self.sendResponse(
                     on: connection,
@@ -212,12 +216,34 @@ final class MJPEGServer {
                 body: Data(manifest.utf8)
             )
         case ("GET", "/health"):
-            let payload = "{\"status\":\"ok\",\"mode\":\"\(config.mode.rawValue)\",\"displayId\":\(displayID),\"width\":\(config.width),\"height\":\(config.height),\"fps\":\(config.fps),\"bitrateKbps\":\(config.bitrateKbps),\"webrtcPeers\":\(webrtcPeerCountProvider()),\"mjpegClients\":\(clientCount)}"
+            struct HealthPayload: Encodable {
+                let status: String
+                let mode: String
+                let displayId: CGDirectDisplayID
+                let width: Int
+                let height: Int
+                let fps: Int
+                let bitrateKbps: Int
+                let webrtcPeers: Int
+                let mjpegClients: Int
+            }
+            let payload = HealthPayload(
+                status: "ok",
+                mode: config.mode.rawValue,
+                displayId: displayID,
+                width: config.width,
+                height: config.height,
+                fps: config.fps,
+                bitrateKbps: config.bitrateKbps,
+                webrtcPeers: webrtcPeerCountProvider(),
+                mjpegClients: clientCount
+            )
+            let body = (try? JSONEncoder().encode(payload)) ?? Data("{\"status\":\"ok\"}".utf8)
             sendResponse(
                 on: connection,
                 status: "200 OK",
                 contentType: "application/json",
-                body: Data(payload.utf8)
+                body: body
             )
         case ("GET", "/stream"):
             startMJPEGStream(on: connection)
@@ -362,14 +388,12 @@ final class MJPEGServer {
     }
 
     private func sendJSONError(on connection: NWConnection, status: String, message: String) {
-        let escaped = message
-            .replacingOccurrences(of: "\\", with: "\\\\")
-            .replacingOccurrences(of: "\"", with: "\\\"")
+        let body = (try? JSONEncoder().encode(["error": message])) ?? Data("{\"error\":\"Unknown error\"}".utf8)
         sendResponse(
             on: connection,
             status: status,
             contentType: "application/json",
-            body: Data("{\"error\":\"\(escaped)\"}".utf8)
+            body: body
         )
     }
 
@@ -448,16 +472,13 @@ final class MJPEGServer {
     }
 
     static func extractContentLength(from headerText: String) -> Int {
-        for line in headerText.split(separator: "\r\n") {
-            let lower = line.lowercased()
-            if lower.hasPrefix("content-length:") {
-                let value = lower.dropFirst("content-length:".count).trimmingCharacters(in: .whitespaces)
-                return max(0, Int(value) ?? 0)
-            }
+        guard let value = WebSocketProtocol.extractHeader(named: "Content-Length", from: headerText) else {
+            return 0
         }
-        return 0
+        return max(0, Int(value) ?? 0)
     }
 
+    /// `.app` バンドル内のアイコンを優先し、開発時の `swift run` 実行時のみ作業ディレクトリの `assets/` にフォールバックする。
     private static func loadAppIconPNG() -> Data? {
         if let bundleURL = Bundle.main.url(forResource: "apple-touch-icon", withExtension: "png"),
            let data = try? Data(contentsOf: bundleURL) {
@@ -469,7 +490,7 @@ final class MJPEGServer {
     }
 }
 
-/// Drops intermediate frames when a client cannot keep up, keeping latency bounded.
+/// クライアントの受信が追いつかない場合に中間フレームを破棄し、最新フレームで上書きすることで遅延蓄積を防ぐ。
 private final class StreamClient {
     private let connection: NWConnection
     private let onDisconnect: (ObjectIdentifier) -> Void

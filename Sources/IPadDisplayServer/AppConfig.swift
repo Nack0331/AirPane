@@ -1,10 +1,13 @@
 import Foundation
 
+/// 映像配信方式（低遅延な WebRTC H.264、または互換性重視の MJPEG フォールバック）。
 public enum StreamMode: String, Equatable {
     case webrtc
     case mjpeg
 }
 
+/// メニューバーおよび永続化で利用する 4:3 解像度プリセット定義。
+/// 解像度・FPS・ビットレートをセットで管理し、設定の不整合を防ぐ。
 public struct DisplayPreset: Equatable {
     public let title: String
     public let width: Int
@@ -20,6 +23,7 @@ public struct DisplayPreset: Equatable {
     ]
 }
 
+/// CLI 引数とメニューバー設定を統合して保持するアプリ実行設定。
 public struct AppConfig: Equatable {
     public var width: Int = 1280
     public var height: Int = 960
@@ -59,6 +63,7 @@ public struct AppConfig: Equatable {
         self.menubar = menubar
     }
 
+    /// プリセットの解像度・FPS・ビットレートのみを上書きする（ポートや表示名などは維持）。
     public mutating func apply(preset: DisplayPreset) {
         width = preset.width
         height = preset.height
@@ -66,6 +71,8 @@ public struct AppConfig: Equatable {
         bitrateKbps = preset.bitrateKbps
     }
 
+    /// コマンドライン引数を解析して設定を生成する。
+    /// `-h` / `--help` が指定された場合はヘルプ表示の合図として `nil` を返す。
     public static func parse(arguments: [String]) throws -> AppConfig? {
         var config = AppConfig()
         var index = 0
@@ -115,6 +122,7 @@ public struct AppConfig: Equatable {
         return config
     }
 
+    /// 非現実的な解像度やビットレートによるエンコーダ/キャプチャの初期化失敗を事前に防ぐ。
     public func validate() throws {
         guard (320...4096).contains(width), (240...3072).contains(height) else {
             throw ConfigError.invalidValue("Resolution must be within 320x240 to 4096x3072.")
@@ -134,7 +142,7 @@ public struct AppConfig: Equatable {
     }
 
     public static let usageText = """
-    Usage: ipad-air2-display [options]
+    Usage: AirPane [options]
 
     Options:
       --menubar            Run as a macOS menu bar app (with QR code & presets)
