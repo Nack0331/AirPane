@@ -12,7 +12,7 @@ iPad Air 2（iPadOS 15.8.x）を、ケーブル不要・App Store 署名不要�
 すでにビルド済みのアプリは `dist/AirPane.app` にあります。ソースを変更した後などに再ビルドする手順です。
 
 ```bash
-cd /Users/msmt_k/Develop/ipad-air2-display
+cd /Users/msmt_k/Develop/AirPane
 ./scripts/build-app.sh
 ```
 
@@ -32,7 +32,7 @@ swift test
 open -a AirPane
 ```
 
-（開発ビルドを直接開く場合: `open "/Users/msmt_k/Develop/ipad-air2-display/dist/AirPane.app"`）
+（開発ビルドを直接開く場合: `open "/Users/msmt_k/Develop/AirPane/dist/AirPane.app"`）
 
 起動すると、Mac の画面右上メニューバーに **横向きの iPad アイコン** が表示されます。
 
@@ -89,7 +89,7 @@ open -a AirPane
 ### CLI モードでの起動例
 
 ```bash
-cd /Users/msmt_k/Develop/ipad-air2-display
+cd /Users/msmt_k/Develop/AirPane
 
 # 既定（1280×960 @ 60fps, WebRTC H.264）
 swift run -c release ipad-air2-display
@@ -121,7 +121,7 @@ swift run -c release ipad-air2-display --no-input --mode mjpeg
 ```bash
 pkill -f "AirPane.app"
 tccutil reset ScreenCapture local.airpane
-open "/Users/msmt_k/Develop/ipad-air2-display/dist/AirPane.app"
+open "/Users/msmt_k/Develop/AirPane/dist/AirPane.app"
 ```
 
 それでも解消しない場合は、**システム設定 → プライバシーとセキュリティ → 画面収録とシステムオーディオ録音** で `iPad Display` を一度削除してから追加・ON にして再起動します。

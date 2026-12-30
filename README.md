@@ -10,7 +10,7 @@ iPad Air 2（iPadOS 15.8.x / Sidecar 非対応）を、ケーブルレス・ア�
 ### 1. メニューバーアプリとして使う（おすすめ）
 
 ```bash
-open "/Users/msmt_k/Develop/ipad-air2-display/dist/AirPane.app"
+open "/Users/msmt_k/Develop/AirPane/dist/AirPane.app"
 ```
 
 メニューバーの iPad アイコンから以下を操作できます。
@@ -21,14 +21,14 @@ open "/Users/msmt_k/Develop/ipad-air2-display/dist/AirPane.app"
 再ビルドする場合：
 
 ```bash
-cd /Users/msmt_k/Develop/ipad-air2-display
+cd /Users/msmt_k/Develop/AirPane
 ./scripts/build-app.sh
 ```
 
 ### 2. CLI として使う
 
 ```bash
-cd /Users/msmt_k/Develop/ipad-air2-display
+cd /Users/msmt_k/Develop/AirPane
 swift run -c release ipad-air2-display
 ```
 
