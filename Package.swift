@@ -2,12 +2,12 @@
 import PackageDescription
 
 let package = Package(
-    name: "ipad-air2-display",
+    name: "AirPane",
     platforms: [
         .macOS(.v13)
     ],
     products: [
-        .executable(name: "ipad-air2-display", targets: ["IPadDisplayServer"])
+        .executable(name: "AirPane", targets: ["IPadDisplayServer"])
     ],
     dependencies: [
         .package(url: "https://github.com/stasel/WebRTC.git", exact: "159.0.0")

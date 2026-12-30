@@ -4,8 +4,7 @@
 
 `AirPane` は、Sidecar 非対応の旧 iPad（iPadOS 15.x 等）を、ケーブルレスかつ iPad 側ネイティブアプリ（Xcode 署名）不要で macOS の拡張ディスプレイとして利用するシステムである。
 
-- **アプリ名 / Bundle ID**: `AirPane`（`dist/AirPane.app` / `local.airpane`）
-- **実行バイナリ / SwiftPM パッケージ名**: `ipad-air2-display`（現時点の `Package.swift` / `CFBundleExecutable`）
+- **アプリ名 / Bundle ID / 実行バイナリ**: `AirPane`（`dist/AirPane.app` / `local.airpane`）
 - **想定用途**: Gemini チャット、Web サイト閲覧、補助モニター表示
 - **利用前提**: 同一ローカルネットワーク（Wi-Fi / LAN）上の個人利用
 
@@ -74,7 +73,7 @@ flowchart LR
 | `Sources/IPadDisplayServer/ViewerHTML.swift` | iPadOS 15 Safari 向け全画面 UI、WebRTC/MJPEG 再生、メトリクス HUD、タッチ入力送信 |
 | `Sources/IPadDisplayServer/NetworkAddress.swift` | `getifaddrs` によるローカル IPv4 アドレス取得（`en0` 優先） |
 | `Sources/IPadDisplayServer/main.swift` | エントリポイント（CLI モード / `--menubar` モード分岐、シグナル終了処理） |
-| `scripts/build-app.sh` | リリースビルド、`WebRTC.framework`・アイコン同梱、`Info.plist` 生成（`AirPane.app` / `local.airpane` / 実行ファイル `ipad-air2-display`）、アドホック署名（`codesign`） |
+| `scripts/build-app.sh` | リリースビルド、`WebRTC.framework`・アイコン同梱、`Info.plist` 生成（`AirPane.app` / `local.airpane` / 実行ファイル `AirPane`）、アドホック署名（`codesign`） |
 | `scripts/generate-icon.swift` | CoreGraphics / AppKit によるアプリアイコン PNG / ICNS 生成スクリプト |
 | `assets/` | `app-icon.png`（1024×1024）および `AppIcon.icns` |
 | `Tests/IPadDisplayServerTests/AppConfigTests.swift` | 設定解析、HTTP ヘッダ解析、座標変換、WebSocket、SDP 並び替えの単体テスト |

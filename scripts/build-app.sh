@@ -15,8 +15,8 @@ BIN_DIR="$(swift build -c release --show-bin-path)"
 rm -rf "$APP_DIR"
 mkdir -p "$MACOS_DIR" "$FRAMEWORKS_DIR" "$RESOURCES_DIR"
 
-cp "$BIN_DIR/ipad-air2-display" "$MACOS_DIR/ipad-air2-display"
-chmod +x "$MACOS_DIR/ipad-air2-display"
+cp "$BIN_DIR/AirPane" "$MACOS_DIR/AirPane"
+chmod +x "$MACOS_DIR/AirPane"
 
 # Bundle app icons for macOS Finder/LaunchServices and iPad Safari Home Screen.
 if [ -f "$PROJECT_DIR/assets/AppIcon.icns" ]; then
@@ -30,7 +30,7 @@ fi
 WEBRTC_FW="$PROJECT_DIR/.build/artifacts/webrtc/WebRTC/WebRTC.xcframework/macos-x86_64_arm64/WebRTC.framework"
 if [ -d "$WEBRTC_FW" ]; then
   cp -R "$WEBRTC_FW" "$FRAMEWORKS_DIR/"
-  install_name_tool -add_rpath "@executable_path/../Frameworks" "$MACOS_DIR/ipad-air2-display" 2>/dev/null || true
+  install_name_tool -add_rpath "@executable_path/../Frameworks" "$MACOS_DIR/AirPane" 2>/dev/null || true
 fi
 
 cat > "$CONTENTS_DIR/Info.plist" << 'EOF'
@@ -51,7 +51,7 @@ cat > "$CONTENTS_DIR/Info.plist" << 'EOF'
   <key>CFBundleShortVersionString</key>
   <string>1.0</string>
   <key>CFBundleExecutable</key>
-  <string>ipad-air2-display</string>
+  <string>AirPane</string>
   <key>CFBundlePackageType</key>
   <string>APPL</string>
   <key>LSUIElement</key>
@@ -66,7 +66,7 @@ EOF
 if [ -d "$FRAMEWORKS_DIR/WebRTC.framework" ]; then
   codesign --force --sign - "$FRAMEWORKS_DIR/WebRTC.framework"
 fi
-codesign --force --sign - "$MACOS_DIR/ipad-air2-display"
+codesign --force --sign - "$MACOS_DIR/AirPane"
 codesign --force --deep --sign - "$APP_DIR"
 
 echo "Built: $APP_DIR"

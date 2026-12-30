@@ -88,28 +88,26 @@ open -a AirPane
 
 ### CLI モードでの起動例
 
-※ 現時点の SwiftPM パッケージ / 実行バイナリ名は `ipad-air2-display` です。
-
 ```bash
 cd /Users/msmt_k/Develop/AirPane
 
 # 既定（1280×960 @ 60fps, WebRTC H.264）
-swift run -c release ipad-air2-display
+swift run -c release AirPane
 
 # 高精細（2048×1536 @ 30fps, 18Mbps）
-swift run -c release ipad-air2-display --width 2048 --height 1536 --fps 30 --bitrate 18000
+swift run -c release AirPane --width 2048 --height 1536 --fps 30 --bitrate 18000
 
 # タッチ操作無効 / MJPEG 既定
-swift run -c release ipad-air2-display --no-input --mode mjpeg
+swift run -c release AirPane --no-input --mode mjpeg
 ```
 
-全オプションは `swift run -c release ipad-air2-display --help` または [仕様書](SPECIFICATION.md) を参照してください。
+全オプションは `swift run -c release AirPane --help` または [仕様書](SPECIFICATION.md) を参照してください。
 
 ## 7. 稼働確認・停止・再起動コマンド
 
 | 操作 | コマンド |
 | :--- | :--- |
-| 稼働確認 | `pgrep -fl ipad-air2-display`（実行バイナリ名） |
+| 稼働確認 | `pgrep -fl AirPane` |
 | ヘルスチェック | `curl http://127.0.0.1:8080/health` |
 | 終了 | `pkill -f "AirPane.app"` |
 | 再起動 | `pkill -f "AirPane.app"; sleep 1; open -a AirPane` |

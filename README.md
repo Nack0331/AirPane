@@ -27,11 +27,9 @@ cd /Users/msmt_k/Develop/AirPane
 
 ### 2. CLI として使う
 
-※ 現時点の SwiftPM パッケージ / 実行バイナリ名は `ipad-air2-display` です。
-
 ```bash
 cd /Users/msmt_k/Develop/AirPane
-swift run -c release ipad-air2-display
+swift run -c release AirPane
 ```
 
 ### 必要な権限（初回のみ）
