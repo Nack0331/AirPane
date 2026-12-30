@@ -10,7 +10,7 @@ Sidecar 非対応の旧 iPad（iPadOS 15.x 等）を、ケーブルレス・ア�
 ### 1. メニューバーアプリとして使う（おすすめ）
 
 ```bash
-open "/Users/msmt_k/Develop/AirPane/dist/AirPane.app"
+open dist/AirPane.app
 ```
 
 メニューバーの iPad アイコンから以下を操作できます。
@@ -21,14 +21,12 @@ open "/Users/msmt_k/Develop/AirPane/dist/AirPane.app"
 再ビルドする場合：
 
 ```bash
-cd /Users/msmt_k/Develop/AirPane
 ./scripts/build-app.sh
 ```
 
 ### 2. CLI として使う
 
 ```bash
-cd /Users/msmt_k/Develop/AirPane
 swift run -c release AirPane
 ```
 
